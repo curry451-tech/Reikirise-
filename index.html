@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="description" content="ReikiRise by Stephen — A gentle healing portal. You are held. You are seen."/>
+<title>ReikiRise by Stephen</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0d0820;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh;overflow-x:hidden}
+  ::-webkit-scrollbar{width:3px}
+  ::-webkit-scrollbar-thumb{background:rgba(124,58,237,.5);border-radius:99px}
+  textarea{outline:none;font-family:inherit}
+  button{font-family:inherit}
+  @keyframes rr_ff{0%,100%{transform:translate(0,0);opacity:0}20%{opacity:1}50%{transform:translate(var(--dx),var(--dy));opacity:.85}80%{opacity:.45}}
+  @keyframes rr_fi{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes rr_sk{0%,100%{opacity:.3}50%{opacity:1}}
+  @keyframes rr_pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+  @keyframes rr_orb{0%,100%{box-shadow:0 0 28px 10px var(--oc,rgba(124,58,237,.4))}50%{box-shadow:0 0 56px 22px var(--oc,rgba(124,58,237,.4))}}
+  @keyframes rr_bb{0%{transform:scale(.2);opacity:0}70%{opacity:1}100%{transform:scale(1);opacity:1}}
+  @keyframes rr_conf{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(130px) rotate(480deg);opacity:0}}
+  @keyframes rr_fade{from{opacity:0}to{opacity:1}}
+  .rr-fi{animation:rr_fi .45s ease forwards}
+  .rr-sk{animation:rr_sk 2s ease-in-out infinite}
+  .rr-pulse{animation:rr_pulse 4s ease-in-out infinite}
+  .rr-orb{animation:rr_orb 3s ease-in-out infinite}
+  .rr-bb{animation:rr_bb .6s cubic-bezier(.34,1.56,.64,1) forwards}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useRef,useMemo,useCallback} = React;
+const rb=(a,b)=>a+Math.random()*(b-a);
+const TODAY=new Date().toDateString();
+const SHORT_DATE=new Date().toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+
+const CARDS=[
+  {title:"Burnout",crystal:"Howlite",emoji:"🤍",accent:"#93c5fd",orb:"rgba(147,197,253,0.25)",tag:"Energy",tagC:"#3b82f6",freq:396,msg:"You are not meant to carry every storm alone. Rest is sacred too.",jp:"What is one thing you are ready to put down today? What would rest truly look like?",steps:[{l:"Arrive",h:"You are allowed to stop.",b:"Burnout whispers that rest is earned, not given. But your body is not a machine — it is a living altar. Sit somewhere comfortable. Let your shoulders fall."},{l:"Breathe",h:"The 4-7-8 breath",b:"Inhale slowly for 4 counts. Hold gently for 7. Exhale completely for 8. This signals your nervous system that you are safe.",breath:{counts:[4,7,8],labels:["Inhale","Hold","Exhale"]}},{l:"Receive",h:"Howlite speaks to you",b:"Howlite is the stone of calm and patience. Imagine holding a cool white stone in your palm. It absorbs anxiety the way still water absorbs light."},{l:"Integrate",h:"One gentle commitment",journal:true}]},
+  {title:"Overwhelm",crystal:"Amethyst",emoji:"💜",accent:"#a78bfa",orb:"rgba(167,139,250,0.25)",tag:"Clarity",tagC:"#7c3aed",freq:417,msg:"Your sensitivity is not weakness. It is awareness asking for gentleness.",jp:"From everything swirling, what one thing can you gently release until tomorrow?",steps:[{l:"Arrive",h:"Everything can wait.",b:"When overwhelm rises, the world feels loud and close. You do not have to solve anything right now. Simply notice you are here, breathing, alive."},{l:"Breathe",h:"Box breathing",b:"Inhale 4. Hold 4. Exhale 4. Hold 4. A square of breath — equal, steady, yours.",breath:{counts:[4,4,4,4],labels:["Inhale","Hold","Exhale","Hold"]}},{l:"Receive",h:"Amethyst speaks to you",b:"Amethyst carries the frequency of the third eye. Visualise a gentle indigo light expanding from your forehead, softening everything it touches."},{l:"Integrate",h:"Name just one thing",journal:true}]},
+  {title:"Awakening",crystal:"Obsidian",emoji:"🖤",accent:"#d1d5db",orb:"rgba(100,100,100,0.3)",tag:"Growth",tagC:"#6b7280",freq:528,msg:"Transformation often begins in the dark before the fireflies appear.",jp:"What truth has your soul been quietly repeating to you? Write without editing.",steps:[{l:"Arrive",h:"Something is shifting.",b:"Awakening rarely feels peaceful. It feels like the old skin no longer fits. That discomfort is the firefly finding its wings in the dark."},{l:"Breathe",h:"Gentle breath of fire",b:"Take a slow full inhale. Then exhale in a long steady stream through parted lips, as if fogging a mirror.",breath:{counts:[5,8],labels:["Inhale","Exhale"]}},{l:"Receive",h:"Obsidian speaks to you",b:"Obsidian is volcanic glass — born from fire and earth. It reflects truth without flinching. Imagine it at the base of your spine, anchoring you."},{l:"Integrate",h:"Your truth is asking",journal:true}]},
+  {title:"Grief",crystal:"Apache Tear",emoji:"🩶",accent:"#94a3b8",orb:"rgba(148,163,184,0.25)",tag:"Healing",tagC:"#475569",freq:285,msg:"Grief is love with nowhere to go — until you give it a place to rest.",jp:"What or who are you grieving? What would you want them — or that chapter — to know?",steps:[{l:"Arrive",h:"Your grief is not too much.",b:"Society asks us to move through loss quickly. But grief is sacred — it is the shape of what we loved. You do not have to be further along than you are."},{l:"Breathe",h:"Sighing breath",b:"Full inhale through your nose. Let it out as a long audible sigh. Let the sound carry what words cannot. Repeat five times.",breath:{counts:[4,6],labels:["Inhale","Sigh out"]}},{l:"Receive",h:"Apache Tear speaks to you",b:"Apache Tear absorbs sorrow so gently you barely notice it lifting. Hold it at your heart and let it witness you."},{l:"Integrate",h:"A letter to what was lost",journal:true}]},
+  {title:"Anxiety",crystal:"Blue Lace Agate",emoji:"🩵",accent:"#7dd3fc",orb:"rgba(125,211,252,0.25)",tag:"Calm",tagC:"#0284c7",freq:432,msg:"The mind that races is searching for safety. You can offer it that now.",jp:"What is your anxiety trying to protect you from? What might it be saying beneath the fear?",steps:[{l:"Arrive",h:"You are safe right now.",b:"Anxiety lives in futures that have not happened. Bring yourself back to this room. The floor beneath you. The air on your skin. Right here is safe."},{l:"Breathe",h:"Extended exhale",b:"Inhale for 4 counts. Exhale slowly for 8 counts. The long exhale activates your body's rest signal.",breath:{counts:[4,8],labels:["Inhale","Exhale"]}},{l:"Receive",h:"Blue Lace Agate speaks",b:"Blue Lace Agate — pale blue like a sky after rain. It quiets mental noise. You need not explain your fear to deserve comfort."},{l:"Integrate",h:"What does safety feel like?",journal:true}]},
+  {title:"Self-doubt",crystal:"Citrine",emoji:"💛",accent:"#fde68a",orb:"rgba(253,230,138,0.25)",tag:"Confidence",tagC:"#d97706",freq:528,msg:"Doubt is not evidence of your limitations. It is evidence that you care deeply.",jp:"What would the most loving version of you say to the part that is doubting?",steps:[{l:"Arrive",h:"Doubt does not define you.",b:"Self-doubt often wears the voice of someone else — a critic, a comparison, an old story. Notice whose voice it is. It does not have to be yours."},{l:"Breathe",h:"Confidence breath",b:"Sit tall. Inhale deeply, expanding your chest. Hold 3 counts. Then exhale slowly.",breath:{counts:[5,3,6],labels:["Inhale","Hold","Exhale"]}},{l:"Receive",h:"Citrine speaks to you",b:"Citrine is the stone of personal power — warm, radiant, unwavering. It transforms darkness into light. Place it at your solar plexus."},{l:"Integrate",h:"Reclaim your voice",journal:true}]},
+  {title:"Clarity",crystal:"Clear Quartz",emoji:"🔮",accent:"#e0f2fe",orb:"rgba(224,242,254,0.18)",tag:"Focus",tagC:"#0369a1",freq:741,msg:"Clarity is not something you find. It is something you clear space for.",jp:"If you already knew the answer, what would it be? Write without thinking.",steps:[{l:"Arrive",h:"Still the surface.",b:"Clarity hides beneath the noise of doing. Stop trying to figure anything out. Just be present with the question, not the answer."},{l:"Breathe",h:"Alternate nostril",b:"Close right nostril, inhale left 4. Switch, exhale right 4. Inhale right 4. Switch, exhale left 4.",breath:{counts:[4,4],labels:["Inhale","Exhale"]}},{l:"Receive",h:"Clear Quartz speaks",b:"Clear Quartz is the master amplifier — pure, transparent. It magnifies what is already true within you. Trust what surfaces."},{l:"Integrate",h:"What do you already know?",journal:true}]},
+  {title:"Gratitude",crystal:"Rose Quartz",emoji:"🌸",accent:"#fbcfe8",orb:"rgba(251,207,232,0.2)",tag:"Joy",tagC:"#be185d",freq:639,msg:"Gratitude is not pretending everything is fine. It is finding what is still whole.",jp:"What three small things held you gently today? Feel each one fully before moving on.",steps:[{l:"Arrive",h:"You have more than you notice.",b:"Gratitude is honest noticing. What is still here? What small grace went unseen today?"},{l:"Breathe",h:"Heart-opening breath",b:"Both hands on your heart. Inhale warmth into your chest. Hold 3 counts. Exhale letting it radiate outward.",breath:{counts:[4,3,6],labels:["Inhale","Hold","Exhale"]}},{l:"Receive",h:"Rose Quartz speaks",b:"Rose Quartz opens the heart to receive as well as give. You too are worthy of the tenderness you so freely offer others."},{l:"Integrate",h:"Three things that held you",journal:true}]},
+];
+
+const MOODS=[
+  {id:"exhausted",label:"Exhausted",emoji:"😮‍💨",cards:["Burnout","Anxiety"]},
+  {id:"anxious",label:"Anxious",emoji:"💙",cards:["Anxiety","Overwhelm"]},
+  {id:"grieving",label:"Grieving",emoji:"🩶",cards:["Grief","Self-doubt"]},
+  {id:"uncertain",label:"Uncertain",emoji:"🌫️",cards:["Clarity","Awakening"]},
+  {id:"doubting",label:"Doubting myself",emoji:"💛",cards:["Self-doubt","Clarity"]},
+  {id:"grateful",label:"Grateful",emoji:"🌸",cards:["Gratitude","Awakening"]},
+  {id:"overwhelmed",label:"Overwhelmed",emoji:"💜",cards:["Overwhelm","Burnout"]},
+  {id:"open",label:"Open to all",emoji:"✨",cards:[]},
+];
+
+const CHAKRAS=[
+  {id:"crown",label:"Crown",color:"#c084fc",top:"4%",desc:"Source connection · Divine wisdom"},
+  {id:"third",label:"Third Eye",color:"#818cf8",top:"16%",desc:"Intuition · Clarity · Inner knowing"},
+  {id:"throat",label:"Throat",color:"#67e8f9",top:"28%",desc:"Communication · Truth · Expression"},
+  {id:"heart",label:"Heart",color:"#86efac",top:"40%",desc:"Love · Compassion · Emotional healing"},
+  {id:"solar",label:"Solar Plexus",color:"#fde68a",top:"52%",desc:"Confidence · Personal power"},
+  {id:"sacral",label:"Sacral",color:"#fdba74",top:"64%",desc:"Creativity · Flow · Emotional balance"},
+  {id:"root",label:"Root",color:"#fca5a5",top:"76%",desc:"Safety · Grounding · Stability"},
+];
+
+const BEACON=[
+  {id:"ground",icon:"🌱",label:"Ground",heading:"Find your ground",body:"Come as you are. Feet flat on the floor. Feel the earth beneath you — solid, steady, always there. Take one slow breath and simply arrive in your body."},
+  {id:"crown",icon:"✨",label:"Crown",heading:"Open your crown chakra",body:"Close your eyes. At the top of your head, visualise a soft violet light — a lotus beginning to bloom. Breathe slowly and feel Source energy flowing down through you like warm golden light.",breath:{counts:[4,4,6],labels:["Inhale","Hold","Exhale"]}},
+  {id:"slow",icon:"◎",label:"Slow",heading:"Let everything slow down",body:"Feel your heartbeat begin to respond to your breath — each exhale a little longer, each beat a little calmer. The energy is doing the work. Your only task is to receive.",breath:{counts:[4,6,8],labels:["Inhale","Hold","Exhale"]}},
+  {id:"bubble",icon:"🫧",label:"Bubble",heading:"Form your radiant bubble",body:"As the energy fills you from crown to root, visualise it expanding from your heart — forming a luminous bubble all around you. This is your safe space. Your protection."},
+  {id:"hands",icon:"🙌",label:"Hands",heading:"Place your hands with intention",body:"Bring awareness to what needs healing. Select the area below and place your hands — or simply your intention — there. You are not the healer; you are the light bearer."},
+];
+
+const TAGS=["All","Energy","Clarity","Growth","Healing","Calm","Confidence","Focus","Joy"];
+const STEP_ICONS=["✦","◎","❋","⟡"];
+
+async function callClaude(prompt,maxTokens=300){
+  const res=await fetch("/api/claude",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({prompt,maxTokens})
+  });
+  const d=await res.json();
+  if(d.error)throw new Error(d.error);
+  return d.text||"";
+}
+
+function useBowl(){
+  const ctx=useRef(null);
+  return useCallback((freq=432,vol=0.07,dur=5)=>{
+    try{
+      if(!ctx.current)ctx.current=new(window.AudioContext||window.webkitAudioContext)();
+      const ac=ctx.current;
+      if(ac.state==="suspended")ac.resume();
+      const osc=ac.createOscillator(),gain=ac.createGain();
+      osc.connect(gain);gain.connect(ac.destination);
+      osc.type="sine";osc.frequency.setValueAtTime(freq,ac.currentTime);
+      gain.gain.setValueAtTime(0,ac.currentTime);
+      gain.gain.linearRampToValueAtTime(vol,ac.currentTime+0.4);
+      gain.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+dur);
+      osc.start();osc.stop(ac.currentTime+dur);
+    }catch(e){}
+  },[]);
+}
+
+function Logo({size=80}){
+  return(
+    <svg width={size} height={size} viewBox="0 0 200 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="100,8 185,155 15,155" stroke="#f0c040" strokeWidth="3.5" fill="none" opacity="0.9"/>
+      <path d="M100,155 Q75,175 100,200 Q125,175 100,155Z" stroke="#f0c040" strokeWidth="3" fill="none" opacity="0.85"/>
+      <circle cx="100" cy="95" r="55" stroke="#f0c040" strokeWidth="2.5" fill="none" opacity="0.9"/>
+      {[0,60,120,180,240,300].map((a,i)=>{
+        const r=a*Math.PI/180,cx=100+22*Math.cos(r),cy=95+22*Math.sin(r);
+        return <circle key={i} cx={cx} cy={cy} r="22" stroke="#f0c040" strokeWidth="1.5" fill="none" opacity="0.7"/>;
+      })}
+      <circle cx="100" cy="95" r="22" stroke="#f0c040" strokeWidth="1.5" fill="none" opacity="0.7"/>
+      <circle cx="100" cy="95" r="55" stroke="#f0c040" strokeWidth="8" fill="none" opacity="0.06"/>
+    </svg>
+  );
+}
+
+function Fireflies(){
+  const flies=useMemo(()=>Array.from({length:28},(_,i)=>({
+    id:i,left:`${rb(0,100)}%`,top:`${rb(0,100)}%`,
+    size:rb(2.5,5.5),hue:Math.round(rb(55,160)),
+    dur:rb(5,12),delay:rb(0,10),dx:rb(-65,65),dy:rb(-65,65),
+  })),[]);
+  return(
+    <div style={{position:"fixed",inset:0,pointerEvents:"none",zIndex:0}}>
+      {flies.map(f=>(
+        <div key={f.id} style={{position:"absolute",left:f.left,top:f.top,width:f.size,height:f.size,borderRadius:"50%",background:`hsl(${f.hue},100%,82%)`,boxShadow:`0 0 ${f.size*2.5}px ${f.size*1.2}px hsl(${f.hue},100%,70%)`,animation:`rr_ff ${f.dur}s ${f.delay}s infinite ease-in-out`,"--dx":`${f.dx}px`,"--dy":`${f.dy}px`}}/>
+      ))}
+    </div>
+  );
+}
+
+function BreathGuide({counts,labels,accent,play,freq}){
+  const [ph,setPh]=useState(0),[ct,setCt]=useState(counts[0]),[rnd,setRnd]=useState(1),[run,setRun]=useState(false),[done,setDone]=useState(false);
+  const t=useRef(null);
+  const tick=useCallback((p,c,r)=>{
+    t.current=setTimeout(()=>{
+      if(c>1){setCt(c-1);tick(p,c-1,r);}
+      else{const np=p+1;if(np<counts.length){setPh(np);setCt(counts[np]);tick(np,counts[np],r);}else if(r<3){setRnd(r+1);setPh(0);setCt(counts[0]);tick(0,counts[0],r+1);}else{setRun(false);setDone(true);play(freq,0.07,4);}}
+    },1000);
+  },[counts,freq,play]);
+  const start=()=>{clearTimeout(t.current);setPh(0);setCt(counts[0]);setRnd(1);setRun(true);setDone(false);play(freq*0.5,0.05,2);tick(0,counts[0],1);};
+  useEffect(()=>()=>clearTimeout(t.current),[]);
+  const isInhale=labels[ph]?.toLowerCase().includes("inhale");
+  const sz=run?(isInhale?76:50):58;
+  return(
+    <div style={{textAlign:"center",padding:"10px 0"}}>
+      {!run&&!done&&<button onClick={start} style={{padding:"9px 22px",borderRadius:999,background:accent,color:"#0f172a",fontWeight:700,border:"none",cursor:"pointer",fontSize:14}}>Begin</button>}
+      {run&&<div>
+        <div style={{width:sz,height:sz,borderRadius:"50%",background:`radial-gradient(circle,${accent}66,${accent}11)`,border:`2px solid ${accent}99`,margin:"0 auto 10px",display:"flex",alignItems:"center",justifyContent:"center",transition:"width 1s ease,height 1s ease,box-shadow 1s ease",boxShadow:`0 0 ${isInhale?28:12}px ${isInhale?12:4}px ${accent}55`}}>
+          <span style={{fontSize:22,fontWeight:200,color:accent}}>{ct}</span>
+        </div>
+        <div style={{fontSize:12,color:accent,letterSpacing:"0.14em",textTransform:"uppercase"}}>{labels[ph]}</div>
+        <div style={{fontSize:11,color:"#475569",marginTop:2}}>Round {rnd} / 3</div>
+        <div style={{marginTop:8,height:3,borderRadius:99,background:"rgba(255,255,255,0.07)",overflow:"hidden",maxWidth:160,margin:"8px auto 0"}}>
+          <div style={{height:"100%",borderRadius:99,background:accent,width:`${((counts[ph]-ct)/counts[ph])*100}%`,transition:"width .9s linear"}}/>
+        </div>
+      </div>}
+      {done&&<p style={{color:accent,fontSize:13,marginTop:4}}>✦ Complete</p>}
+    </div>
+  );
+}
+
+function JournalStep({title,prompt,accent,play,freq}){
+  const key=`rr_j_${title}`;
+  const [text,setText]=useState(""),[entries,setEntries]=useState([]),[status,setStatus]=useState("idle"),[showHist,setShowHist]=useState(false),[reflection,setReflection]=useState(""),[reflecting,setReflecting]=useState(false);
+  useEffect(()=>{try{const s=localStorage.getItem(key);if(s)setEntries(JSON.parse(s));}catch(e){}},[key]);
+  const save=async()=>{
+    if(!text.trim())return;setStatus("saving");
+    const entry={date:new Date().toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}),text:text.trim()};
+    const updated=[entry,...entries].slice(0,20);
+    try{localStorage.setItem(key,JSON.stringify(updated));}catch(e){}
+    setEntries(updated);const saved=text.trim();setText("");setStatus("saved");
+    setReflecting(true);play(freq,0.06,5);
+    try{
+      const ref=await callClaude(`You are Stephen — a warm, gentle reiki practitioner. A person working with "${title}" energy wrote:\n\n"${saved}"\n\nWrite 3-4 sentences of warm soulful reflection in Stephen's voice. Acknowledge what they shared, offer one soft insight, close with gentle affirmation. No greeting or sign-off. Poetic but grounded.`,220);
+      setReflection(ref);
+    }catch(e){}
+    setReflecting(false);
+  };
+  const del=(i)=>{const u=entries.filter((_,idx)=>idx!==i);try{localStorage.setItem(key,JSON.stringify(u));}catch(e){}setEntries(u);};
+  return(
+    <div>
+      <p style={{color:"#a0aec0",lineHeight:1.8,fontSize:14,marginBottom:12,fontStyle:"italic"}}>"{prompt}"</p>
+      <textarea value={text} onChange={e=>setText(e.target.value)} placeholder="Begin writing here… there is no wrong way."
+        style={{width:"100%",minHeight:90,resize:"vertical",background:"rgba(255,255,255,0.04)",border:`1px solid ${accent}44`,borderRadius:12,padding:"11px 13px",color:"#e2e8f0",fontSize:14,lineHeight:1.7,display:"block",transition:"border-color .3s"}}
+        onFocus={e=>e.target.style.borderColor=accent} onBlur={e=>e.target.style.borderColor=`${accent}44`}/>
+      <div style={{display:"flex",alignItems:"center",gap:10,marginTop:9,flexWrap:"wrap"}}>
+        <button onClick={save} disabled={!text.trim()||status==="saving"} style={{padding:"7px 18px",borderRadius:999,background:text.trim()?accent:"rgba(255,255,255,0.07)",color:text.trim()?"#0f172a":"#475569",border:"none",fontWeight:700,cursor:text.trim()?"pointer":"default",fontSize:13}}>
+          {status==="saving"?"Saving…":status==="saved"?"✦ Saved":"Save Entry"}
+        </button>
+        {entries.length>0&&<button onClick={()=>setShowHist(h=>!h)} style={{background:"none",border:"none",color:accent,fontSize:12,cursor:"pointer",textDecoration:"underline"}}>{showHist?"Hide":`${entries.length} saved ${entries.length===1?"entry":"entries"}`}</button>}
+      </div>
+      {reflecting&&<div className="rr-sk" style={{marginTop:12,padding:"10px 14px",borderRadius:12,background:"rgba(255,255,255,0.03)",color:"#64748b",fontSize:13}}>✦ Stephen is reflecting…</div>}
+      {reflection&&!reflecting&&<div className="rr-fi" style={{marginTop:12,padding:"14px",borderRadius:12,background:`${accent}0e`,border:`1px solid ${accent}28`,color:"#e0e7ff",fontSize:14,lineHeight:1.8,fontStyle:"italic"}}>{reflection}</div>}
+      {showHist&&entries.length>0&&(
+        <div style={{marginTop:14,borderTop:`1px solid ${accent}18`,paddingTop:12,maxHeight:160,overflowY:"auto"}}>
+          {entries.map((e,i)=>(
+            <div key={i} style={{marginBottom:10,paddingBottom:10,borderBottom:"1px solid rgba(255,255,255,0.05)",position:"relative",paddingRight:22}}>
+              <p style={{fontSize:11,color:"#475569",marginBottom:3}}>{e.date}</p>
+              <p style={{color:"#94a3b8",fontSize:13,lineHeight:1.6,whiteSpace:"pre-wrap"}}>{e.text}</p>
+              <button onClick={()=>del(i)} style={{position:"absolute",top:0,right:0,background:"none",border:"none",color:"#334155",cursor:"pointer",fontSize:12}}>✕</button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function OracleSection({mood}){
+  const [state,setState]=useState("idle"),[card,setCard]=useState(null),[flipped,setFlipped]=useState(false);
+  const play=useBowl();
+  const draw=async()=>{
+    setState("drawing");play(528,0.06,4);
+    try{
+      const txt=await callClaude(`You are Stephen — an intuitive warm reiki practitioner and oracle reader. Someone is feeling "${mood?.label||"open"}" today.\n\nCreate an oracle card reading. Return ONLY valid JSON:\n- "cardName": poetic oracle card name\n- "symbol": one emoji\n- "message": 3-4 warm intuitive sentences speaking directly to the person\n- "invitation": one gentle action for today\nJSON only, no markdown.`,400);
+      const c=JSON.parse(txt.replace(/```json|```/g,"").trim());
+      setCard(c);setState("ready");
+      setTimeout(()=>{setFlipped(true);play(639,0.07,5);},400);
+    }catch(e){setState("error");}
+  };
+  const reset=()=>{setState("idle");setCard(null);setFlipped(false);};
+  return(
+    <div style={{marginTop:44,background:"rgba(255,255,255,0.02)",border:"1px solid rgba(240,192,64,0.2)",borderRadius:22,padding:"28px 22px"}}>
+      <p style={{fontSize:11,letterSpacing:"0.3em",color:"#f0c040",textTransform:"uppercase",marginBottom:6,textAlign:"center"}}>Stephen's Intuitive Oracle</p>
+      <h3 style={{fontSize:21,fontWeight:600,textAlign:"center",marginBottom:6,color:"#e0e7ff"}}>Draw Your Card</h3>
+      <p style={{textAlign:"center",fontSize:14,color:"#64748b",marginBottom:22,lineHeight:1.7}}>Let your intuition guide you. One card, one moment, one truth.</p>
+      {state==="idle"&&<div style={{textAlign:"center"}}><div style={{fontSize:48,marginBottom:16,opacity:.6}}>🃏</div><button onClick={draw} style={{padding:"10px 24px",borderRadius:999,background:"linear-gradient(135deg,rgba(240,192,64,.28),rgba(240,192,64,.14))",border:"1px solid rgba(240,192,64,.45)",color:"#f0c040",fontWeight:700,fontSize:14,cursor:"pointer"}}>Draw a Card ✦</button></div>}
+      {state==="drawing"&&<div style={{textAlign:"center",padding:"16px 0"}}><div className="rr-pulse" style={{fontSize:44,marginBottom:12}}>🌙</div><p className="rr-sk" style={{color:"#a78bfa",fontSize:14}}>✦ &nbsp; Channelling your card &nbsp; ✦</p></div>}
+      {state==="error"&&<div style={{textAlign:"center",color:"#64748b"}}><p style={{marginBottom:12}}>The channel is quiet. Try again.</p><button onClick={reset} style={{padding:"7px 16px",borderRadius:999,background:"rgba(240,192,64,.15)",color:"#f0c040",border:"none",cursor:"pointer",fontSize:13}}>Try again</button></div>}
+      {state==="ready"&&card&&(
+        <div className="rr-fi">
+          <div style={{maxWidth:300,margin:"0 auto 24px",padding:"28px 24px",borderRadius:22,background:"linear-gradient(140deg,rgba(240,192,64,.08),rgba(124,58,237,.08))",border:"1px solid rgba(240,192,64,.3)",textAlign:"center",transition:"all .6s ease",opacity:flipped?1:0,transform:flipped?"scale(1)":"scale(.95)"}}>
+            <div style={{fontSize:44,marginBottom:10}}>{card.symbol}</div>
+            <p style={{fontSize:11,letterSpacing:"0.25em",color:"#f0c040",textTransform:"uppercase",marginBottom:6}}>Your Card</p>
+            <h4 style={{color:"#f1f5f9",fontSize:19,fontWeight:600,marginBottom:16,lineHeight:1.3}}>{card.cardName}</h4>
+            <p style={{color:"#cbd5e1",fontSize:14,lineHeight:1.85,marginBottom:16,fontStyle:"italic"}}>"{card.message}"</p>
+            <div style={{padding:"10px 14px",borderRadius:12,background:"rgba(240,192,64,.08)",border:"1px solid rgba(240,192,64,.2)"}}>
+              <p style={{fontSize:11,color:"#f0c040",letterSpacing:"0.15em",textTransform:"uppercase",marginBottom:5}}>Your Invitation</p>
+              <p style={{color:"#e0e7ff",fontSize:13,lineHeight:1.7}}>{card.invitation}</p>
+            </div>
+          </div>
+          <div style={{textAlign:"center"}}><button onClick={reset} style={{background:"none",border:"1px solid rgba(240,192,64,.2)",color:"#64748b",padding:"6px 14px",borderRadius:999,cursor:"pointer",fontSize:12}}>↻ Draw again</button></div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Confetti({hues}){
+  const pts=useMemo(()=>Array.from({length:14},(_,i)=>({id:i,left:`${rb(10,90)}%`,delay:`${rb(0,.6)}s`,hue:Math.round(rb(...hues)),size:rb(4,9)})),[]);
+  return pts.map(p=><div key={p.id} style={{position:"fixed",left:p.left,top:"28%",width:p.size,height:p.size,borderRadius:"50%",background:`hsl(${p.hue},90%,70%)`,pointerEvents:"none",zIndex:61,animation:`rr_conf 1.6s ease-in ${p.delay} forwards`}}/>);
+}
+
+function CardCompletion({card,onClose}){
+  const play=useBowl();
+  useEffect(()=>{play(card.freq,0.07,6);},[]);
+  return(
+    <div style={{position:"fixed",inset:0,zIndex:60,background:"rgba(0,0,0,0.93)",display:"flex",alignItems:"center",justifyContent:"center",padding:24}}>
+      <Confetti hues={[55,160]}/>
+      <div className="rr-bb" style={{background:"linear-gradient(140deg,#0a0820,#100a30)",border:"1px solid rgba(167,139,250,0.4)",borderRadius:26,padding:"40px 30px",maxWidth:390,width:"100%",textAlign:"center",boxShadow:"0 0 80px rgba(99,102,241,0.4)"}}>
+        <div style={{fontSize:42,marginBottom:12}}>{card.emoji}</div>
+        <p style={{fontSize:11,letterSpacing:"0.3em",color:"#a78bfa",textTransform:"uppercase",marginBottom:8}}>Session Complete</p>
+        <h2 style={{color:"#f1f5f9",fontSize:23,fontWeight:700,marginBottom:12}}>The light is sealed.</h2>
+        <p style={{color:"#94a3b8",lineHeight:1.8,fontSize:14,marginBottom:20}}>You showed up for yourself today. Carry the energy of <strong style={{color:card.accent}}>{card.title}</strong> gently with you.</p>
+        <div style={{padding:"12px 16px",borderRadius:13,background:`${card.accent}12`,border:`1px solid ${card.accent}28`,marginBottom:18}}>
+          <p style={{fontSize:10,color:card.accent,letterSpacing:"0.15em",textTransform:"uppercase",marginBottom:5}}>Crystal to carry</p>
+          <p style={{color:"#e0e7ff",fontSize:15}}>{card.crystal}</p>
+        </div>
+        <p style={{fontSize:12,color:"#475569",lineHeight:1.7,marginBottom:20,fontStyle:"italic"}}>"You are held. You are seen. You always were." — Stephen</p>
+        <button onClick={onClose} style={{padding:"11px 26px",borderRadius:999,background:"linear-gradient(135deg,#7c3aed,#4f46e5)",color:"#fff",border:"none",fontWeight:700,cursor:"pointer",fontSize:14}}>Return to the Portal ✦</button>
+      </div>
+    </div>
+  );
+}
+
+function BeaconCompletion({onClose}){
+  const play=useBowl();
+  useEffect(()=>{play(396,0.07,6);},[]);
+  return(
+    <div style={{position:"fixed",inset:0,zIndex:60,background:"rgba(0,0,0,0.95)",display:"flex",alignItems:"center",justifyContent:"center",padding:24}}>
+      <Confetti hues={[200,320]}/>
+      <div className="rr-fi" style={{background:"linear-gradient(140deg,#060414,#0e0828)",border:"1px solid rgba(167,139,250,0.5)",borderRadius:26,padding:"44px 32px",maxWidth:400,width:"100%",textAlign:"center",boxShadow:"0 0 100px rgba(124,58,237,0.5)"}}>
+        <Logo size={60}/>
+        <p style={{fontSize:11,letterSpacing:"0.3em",color:"#a78bfa",textTransform:"uppercase",margin:"16px 0 8px"}}>Light Bearer Beam Complete</p>
+        <h2 style={{color:"#f1f5f9",fontSize:24,fontWeight:700,marginBottom:14}}>The light is sealed.</h2>
+        <p style={{color:"#94a3b8",lineHeight:1.8,fontSize:14,marginBottom:20}}>You have grounded, received, and protected. You are the channel. You are the light.</p>
+        <div style={{padding:"14px 18px",borderRadius:14,background:"rgba(167,139,250,0.1)",border:"1px solid rgba(167,139,250,0.25)",marginBottom:22}}>
+          <p style={{fontSize:13,color:"#c4b5fd",lineHeight:1.75,fontStyle:"italic"}}>"I am a clear and open channel for healing light. I carry this energy with grace."</p>
+        </div>
+        <p style={{fontSize:12,color:"#475569",lineHeight:1.7,marginBottom:20,fontStyle:"italic"}}>"You are held. You are seen. You always were." — Stephen</p>
+        <button onClick={onClose} style={{padding:"11px 26px",borderRadius:999,background:"linear-gradient(135deg,#7c3aed,#4f46e5)",color:"#fff",border:"none",fontWeight:700,cursor:"pointer",fontSize:14}}>Return to the Portal ✦</button>
+      </div>
+    </div>
+  );
+}
+
+function CardModal({card,onClose}){
+  const [step,setStep]=useState(0),[done,setDone]=useState(false);
+  const play=useBowl();const cur=card.steps[step];const isLast=step===card.steps.length-1;
+  useEffect(()=>{play(card.freq,0.05,4);},[step]);
+  if(done)return<CardCompletion card={card} onClose={onClose}/>;
+  return(
+    <div style={{position:"fixed",inset:0,zIndex:50,background:"rgba(0,0,0,0.9)",display:"flex",alignItems:"center",justifyContent:"center",padding:20,overflowY:"auto"}}>
+      <div className="rr-fi" style={{background:"linear-gradient(140deg,#0a0e1e,#130b2c)",border:`1px solid ${card.accent}28`,borderRadius:24,padding:"26px 22px",maxWidth:480,width:"100%",position:"relative",boxShadow:`0 0 60px ${card.orb}`,maxHeight:"90vh",overflowY:"auto"}}>
+        <button onClick={onClose} style={{position:"absolute",top:14,right:16,background:"none",border:"none",color:"#475569",fontSize:18,cursor:"pointer"}}>✕</button>
+        <p style={{fontSize:11,letterSpacing:"0.25em",color:card.accent,textTransform:"uppercase",marginBottom:3}}>{card.title} · {card.crystal}</p>
+        <h2 style={{color:"#fff",fontSize:20,fontWeight:700,marginBottom:16}}>{card.emoji} Guided Experience</h2>
+        <div style={{display:"flex",gap:5,marginBottom:20}}>
+          {card.steps.map((s,i)=>(
+            <div key={i} onClick={()=>setStep(i)} style={{flex:1,textAlign:"center",borderBottom:`2px solid ${i<=step?card.accent:"rgba(255,255,255,0.07)"}`,paddingBottom:6,cursor:"pointer",transition:"border-color .4s"}}>
+              <div style={{fontSize:12,marginBottom:2}}>{STEP_ICONS[i]}</div>
+              <div style={{fontSize:9,letterSpacing:"0.08em",color:i<=step?card.accent:"#334155",textTransform:"uppercase"}}>{s.l}</div>
+            </div>
+          ))}
+        </div>
+        <div className="rr-pulse rr-orb" style={{width:44,height:44,borderRadius:"50%",background:`radial-gradient(circle,${card.accent}44,transparent)`,border:`1.5px solid ${card.accent}55`,margin:"0 auto 16px","--oc":card.orb}}/>
+        <h3 style={{color:"#f1f5f9",fontSize:16,fontWeight:600,marginBottom:8}}>{cur.h}</h3>
+        {cur.journal
+          ?<JournalStep title={card.title} prompt={card.jp} accent={card.accent} play={play} freq={card.freq}/>
+          :<><p style={{color:"#a0aec0",lineHeight:1.8,fontSize:14,marginBottom:14}}>{cur.b}</p>{cur.breath&&<BreathGuide counts={cur.breath.counts} labels={cur.breath.labels} accent={card.accent} play={play} freq={card.freq}/>}</>
+        }
+        <div style={{display:"flex",gap:8,marginTop:20}}>
+          <button onClick={()=>setStep(s=>s-1)} disabled={step===0} style={{flex:1,padding:"9px 0",borderRadius:12,background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.08)",color:step===0?"#2d3748":"#94a3b8",cursor:step===0?"default":"pointer",fontSize:13}}>← Back</button>
+          {isLast?<button onClick={()=>setDone(true)} style={{flex:2,padding:"9px 0",borderRadius:12,background:"linear-gradient(135deg,#7c3aed,#4f46e5)",color:"#fff",border:"none",fontWeight:700,cursor:"pointer",fontSize:13}}>Complete ✦</button>
+          :<button onClick={()=>setStep(s=>s+1)} style={{flex:2,padding:"9px 0",borderRadius:12,background:card.accent,color:"#0f172a",border:"none",fontWeight:700,cursor:"pointer",fontSize:13}}>Continue →</button>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function BeaconHub({onClose}){
+  const [phase,setPhase]=useState(0),[sel,setSel]=useState(null),[complete,setComplete]=useState(false);
+  const play=useBowl();const cur=BEACON[phase];
+  useEffect(()=>{play(396,0.05,5);},[]);
+  const go=(p)=>{setPhase(p);setSel(null);play(396+p*40,0.06,4);};
+  if(complete)return<BeaconCompletion onClose={onClose}/>;
+  return(
+    <div style={{position:"fixed",inset:0,zIndex:50,background:"rgba(0,0,0,0.93)",display:"flex",alignItems:"center",justifyContent:"center",padding:20,overflowY:"auto"}}>
+      <div className="rr-fi" style={{background:"linear-gradient(140deg,#060414,#0e0828)",border:"1px solid rgba(167,139,250,0.3)",borderRadius:24,padding:"26px 22px",maxWidth:490,width:"100%",position:"relative",boxShadow:"0 0 80px rgba(80,40,180,0.4)",maxHeight:"90vh",overflowY:"auto"}}>
+        <button onClick={onClose} style={{position:"absolute",top:14,right:16,background:"none",border:"none",color:"#475569",fontSize:18,cursor:"pointer"}}>✕</button>
+        <p style={{fontSize:11,letterSpacing:"0.3em",color:"#a78bfa",textTransform:"uppercase",marginBottom:3}}>Light Bearer Beam · Emergency Reiki</p>
+        <h2 style={{color:"#fff",fontSize:20,fontWeight:700,marginBottom:16}}>⚡ Beacon Hub</h2>
+        <div style={{display:"flex",gap:5,marginBottom:20,overflowX:"auto",paddingBottom:2}}>
+          {BEACON.map((p,i)=>(
+            <button key={p.id} onClick={()=>go(i)} style={{display:"flex",flexDirection:"column",alignItems:"center",gap:3,padding:"7px 8px",borderRadius:12,border:`1px solid ${i<=phase?"rgba(167,139,250,.4)":"rgba(255,255,255,.06)"}`,background:i===phase?"rgba(124,58,237,.25)":"transparent",cursor:"pointer",minWidth:50,transition:"all .3s",flexShrink:0}}>
+              <span style={{fontSize:14}}>{p.icon}</span>
+              <span style={{fontSize:9,color:i<=phase?"#c4b5fd":"#334155"}}>{p.label}</span>
+            </button>
+          ))}
+        </div>
+        <div style={{display:"flex",justifyContent:"center",minHeight:80,alignItems:"center",marginBottom:14}}>
+          {cur.id==="ground"&&<div style={{textAlign:"center"}}>{[28,20,12].map((w,i)=><div key={i} style={{height:3,borderRadius:99,background:`rgba(134,239,172,${.3+i*.25})`,width:w*4,margin:"5px auto"}}/>)}</div>}
+          {cur.id==="crown"&&<div style={{textAlign:"center"}}><div style={{width:6,height:50,background:"linear-gradient(to bottom,rgba(192,132,252,.9),transparent)",borderRadius:99,margin:"0 auto 5px"}}/><div className="rr-pulse rr-orb" style={{width:36,height:36,borderRadius:"50%",background:"radial-gradient(circle,rgba(192,132,252,.8),rgba(99,102,241,.3))",margin:"0 auto","--oc":"rgba(192,132,252,.5)"}}/></div>}
+          {cur.id==="slow"&&<div className="rr-pulse" style={{width:50,height:50,borderRadius:"50%",border:"2px solid rgba(129,140,248,.5)",background:"radial-gradient(circle,rgba(129,140,248,.12),transparent)"}}/>}
+          {cur.id==="bubble"&&<div className="rr-bb" style={{width:78,height:78,borderRadius:"50%",background:"radial-gradient(circle,rgba(167,139,250,.1),transparent)",border:"1.5px solid rgba(167,139,250,.4)",display:"flex",alignItems:"center",justifyContent:"center",boxShadow:"0 0 32px 12px rgba(99,102,241,.12)"}}><span style={{fontSize:24}}>🫧</span></div>}
+          {cur.id==="hands"&&(
+            <div style={{position:"relative",width:60,height:130}}>
+              <div style={{position:"absolute",left:"50%",transform:"translateX(-50%)",width:22,height:130,background:"rgba(255,255,255,0.05)",borderRadius:11}}/>
+              {CHAKRAS.map(c=><div key={c.id} onClick={()=>setSel(s=>s?.id===c.id?null:c)} style={{position:"absolute",left:"50%",transform:"translateX(-50%)",top:c.top,width:sel?.id===c.id?14:8,height:sel?.id===c.id?14:8,borderRadius:"50%",background:c.color,boxShadow:sel?.id===c.id?`0 0 14px 5px ${c.color}88`:`0 0 4px 2px ${c.color}88`,transition:"all .4s",cursor:"pointer",zIndex:2}}/>)}
+            </div>
+          )}
+        </div>
+        <h3 style={{color:"#f1f5f9",fontSize:16,fontWeight:600,marginBottom:8}}>{cur.heading}</h3>
+        <p style={{color:"#a0aec0",lineHeight:1.8,fontSize:14,marginBottom:14}}>{cur.body}</p>
+        {cur.breath&&<BreathGuide counts={cur.breath.counts} labels={cur.breath.labels} accent="#a78bfa" play={play} freq={432}/>}
+        {cur.id==="hands"&&(
+          <div style={{marginTop:10}}>
+            <p style={{fontSize:11,color:"#334155",letterSpacing:"0.12em",textTransform:"uppercase",marginBottom:9}}>Where does your body need reiki?</p>
+            <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
+              {CHAKRAS.map(c=><button key={c.id} onClick={()=>setSel(s=>s?.id===c.id?null:c)} style={{padding:"5px 11px",borderRadius:999,fontSize:12,cursor:"pointer",background:sel?.id===c.id?`${c.color}22`:"rgba(255,255,255,0.04)",border:`1px solid ${sel?.id===c.id?c.color:"rgba(255,255,255,0.08)"}`,color:sel?.id===c.id?c.color:"#94a3b8",fontWeight:sel?.id===c.id?600:400}}>{c.label}</button>)}
+            </div>
+            {sel&&<div className="rr-fi" style={{marginTop:10,padding:"12px 14px",borderRadius:12,background:`${sel.color}12`,border:`1px solid ${sel.color}28`}}><p style={{fontSize:13,color:sel.color,fontWeight:600,marginBottom:3}}>{sel.label} Chakra</p><p style={{fontSize:13,color:"#cbd5e1",lineHeight:1.7,marginBottom:4}}>{sel.desc}</p><p style={{fontSize:13,color:"#64748b",lineHeight:1.7}}>Place your hands here with open intention. You are the channel, not the source.</p></div>}
+          </div>
+        )}
+        <div style={{display:"flex",gap:8,marginTop:20}}>
+          <button onClick={()=>go(phase-1)} disabled={phase===0} style={{flex:1,padding:"9px 0",borderRadius:12,background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.08)",color:phase===0?"#2d3748":"#94a3b8",cursor:phase===0?"default":"pointer",fontSize:13}}>← Back</button>
+          {phase===BEACON.length-1
+            ?<button onClick={()=>setComplete(true)} style={{flex:2,padding:"9px 0",borderRadius:12,background:"linear-gradient(135deg,#7c3aed,#4f46e5)",color:"#fff",border:"none",fontWeight:700,cursor:"pointer",fontSize:13}}>Seal the Light ✦</button>
+            :<button onClick={()=>go(phase+1)} style={{flex:2,padding:"9px 0",borderRadius:12,background:"linear-gradient(135deg,#7c3aed,#4f46e5)",color:"#fff",border:"none",fontWeight:700,cursor:"pointer",fontSize:13}}>Continue →</button>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DailyPanel(){
+  const [state,setState]=useState("idle"),[msg,setMsg]=useState(null);
+  const play=useBowl();
+  const load=async()=>{
+    const c=(()=>{try{const s=sessionStorage.getItem("rrd_v2");const p=s?JSON.parse(s):null;return p?.date===TODAY?p.data:null;}catch(e){return null;}})();
+    if(c){setMsg(c);setState("done");return;}
+    setState("loading");
+    try{
+      const txt=await callClaude(`You are Stephen — a warm gentle reiki practitioner. Mission: help people feel held and seen. Today is ${TODAY}. Return ONLY valid JSON: reflection (2-3 poetic sentences), affirmation (starts with I), crystal (name only), crystalMessage (1 sentence), intention (1 gentle sentence). No markdown.`,500);
+      const data=JSON.parse(txt.replace(/```json|```/g,"").trim());
+      try{sessionStorage.setItem("rrd_v2",JSON.stringify({date:TODAY,data}));}catch(e){}
+      setMsg(data);setState("done");play(528,0.06,5);
+    }catch(e){setState("error");}
+  };
+  return(
+    <div style={{marginTop:44,background:"rgba(255,255,255,0.02)",border:"1px solid rgba(99,102,241,0.18)",borderRadius:22,padding:"28px 22px"}}>
+      <h3 style={{fontSize:21,fontWeight:600,textAlign:"center",marginBottom:4,color:"#e0e7ff"}}>Today's Firefly Message</h3>
+      <p style={{textAlign:"center",fontSize:11,color:"#4f46e5",letterSpacing:"0.2em",textTransform:"uppercase",marginBottom:18}}>{SHORT_DATE}</p>
+      {state==="idle"&&<div style={{textAlign:"center"}}><p style={{color:"#64748b",marginBottom:18,lineHeight:1.8,fontStyle:"italic"}}>"Even in the darkest woods, the firefly does not ask permission to glow."</p><button onClick={load} style={{padding:"10px 24px",borderRadius:999,background:"linear-gradient(135deg,#7c3aed,#4f46e5)",color:"#fff",border:"none",cursor:"pointer",fontSize:14,fontWeight:600}}>Reveal Today's Message ✦</button></div>}
+      {state==="loading"&&<div style={{textAlign:"center",padding:"16px 0"}}><p className="rr-sk" style={{color:"#a5b4fc",fontSize:14,marginBottom:12}}>✦ &nbsp; Channelling today's energy &nbsp; ✦</p></div>}
+      {state==="error"&&<div style={{textAlign:"center",color:"#64748b"}}><p style={{marginBottom:12}}>The channel is quiet. Try again.</p><button onClick={load} style={{padding:"7px 16px",borderRadius:999,background:"rgba(99,102,241,.2)",color:"#a5b4fc",border:"none",cursor:"pointer",fontSize:13}}>Try again</button></div>}
+      {state==="done"&&msg&&(
+        <div className="rr-fi">
+          <p style={{textAlign:"center",fontSize:15,lineHeight:1.85,color:"#e0e7ff",maxWidth:460,margin:"0 auto 22px",fontStyle:"italic"}}>"{msg.reflection}"</p>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(155px,1fr))",gap:10,marginBottom:16}}>
+            {[{l:"Affirmation",v:msg.affirmation,c:"#818cf8",bg:"rgba(99,102,241,.08)",b:"rgba(99,102,241,.18)"},{l:`Crystal · ${msg.crystal}`,v:msg.crystalMessage,c:"#a78bfa",bg:"rgba(139,92,246,.08)",b:"rgba(139,92,246,.18)"},{l:"Intention",v:msg.intention,c:"#6366f1",bg:"rgba(79,70,229,.08)",b:"rgba(79,70,229,.18)"}].map((item,i)=>(
+              <div key={i} style={{background:item.bg,border:`1px solid ${item.b}`,borderRadius:14,padding:"14px 13px"}}>
+                <p style={{fontSize:10,letterSpacing:"0.18em",color:item.c,textTransform:"uppercase",marginBottom:5}}>{item.l}</p>
+                <p style={{color:"#e0e7ff",lineHeight:1.65,fontSize:13}}>{item.v}</p>
+              </div>
+            ))}
+          </div>
+          <div style={{textAlign:"center"}}><button onClick={()=>{sessionStorage.removeItem("rrd_v2");load();}} style={{background:"none",border:"1px solid rgba(99,102,241,.22)",color:"#64748b",padding:"6px 14px",borderRadius:999,cursor:"pointer",fontSize:12}}>↻ New message</button></div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function BookBanner(){
+  const [copied,setCopied]=useState(false);
+  const [showForm,setShowForm]=useState(false);
+  const [sent,setSent]=useState(false);
+  const [submitting,setSubmitting]=useState(false);
+  const [fields,setFields]=useState({name:"",email:"",preferredTime:"",message:""});
+  const copy=()=>{try{navigator.clipboard.writeText("reikirise@yahoo.com");}catch(e){}setCopied(true);setTimeout(()=>setCopied(false),2500);};
+  const set=(k,v)=>setFields(f=>({...f,[k]:v}));
+  const submit=async(e)=>{
+    e.preventDefault();setSubmitting(true);
+    try{
+      await fetch("/__forms.html",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},
+        body:new URLSearchParams({"form-name":"booking","bot-field":"",...fields}).toString()});
+      setSent(true);
+    }catch(err){
+      try{navigator.clipboard.writeText("reikirise@yahoo.com");}catch(e){}
+      alert("Something went wrong. Email copied — reach Stephen at reikirise@yahoo.com");
+    }
+    setSubmitting(false);
+  };
+  const inp={width:"100%",padding:"10px 14px",borderRadius:10,background:"rgba(255,255,255,0.05)",border:"1px solid rgba(167,139,250,0.2)",color:"#e0e7ff",fontSize:13,outline:"none",fontFamily:"inherit"};
+  return(
+    <div style={{marginTop:36,borderRadius:22,padding:"28px 24px",background:"linear-gradient(135deg,rgba(124,58,237,0.12),rgba(240,192,64,0.06))",border:"1px solid rgba(167,139,250,0.2)",textAlign:"center"}}>
+      <Logo size={52}/>
+      <p style={{fontSize:11,letterSpacing:"0.3em",color:"#a78bfa",textTransform:"uppercase",margin:"14px 0 6px"}}>ReikiRise · By Stephen</p>
+      <h3 style={{color:"#f1f5f9",fontSize:19,fontWeight:600,marginBottom:12}}>You deserve to feel held and seen.</h3>
+      <p style={{color:"#64748b",fontSize:14,lineHeight:1.85,maxWidth:480,margin:"0 auto 10px"}}>This portal was built with love to support you between sessions and in moments of need. The deepest healing happens in person — where energy is truly felt.</p>
+      <p style={{color:"#64748b",fontSize:14,lineHeight:1.85,maxWidth:480,margin:"0 auto 22px"}}>Stephen brings years of lived experience working with vulnerable people — in care, with learning disabilities, with those who have felt unseen. His practice is warm, gentle, and grounded in real human understanding.</p>
+      {!showForm&&!sent&&(
+        <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:10}}>
+          <button onClick={()=>setShowForm(true)} style={{padding:"11px 26px",borderRadius:999,background:"linear-gradient(135deg,#7c3aed,#4f46e5)",color:"#fff",fontWeight:700,fontSize:14,border:"none",cursor:"pointer"}}>
+            Book an In-Person Session ✦
+          </button>
+          <button onClick={copy} style={{background:"none",border:"none",color:"#475569",fontSize:12,cursor:"pointer",textDecoration:"underline"}}>
+            {copied?"✦ Email copied!":"Or copy email directly · reikirise@yahoo.com"}
+          </button>
+        </div>
+      )}
+      {showForm&&!sent&&(
+        <form onSubmit={submit} style={{maxWidth:420,margin:"0 auto",textAlign:"left",display:"flex",flexDirection:"column",gap:12}}>
+          <input type="hidden" name="form-name" value="booking"/>
+          <p style={{display:"none"}}><input name="bot-field"/></p>
+          <div>
+            <label style={{fontSize:11,color:"#a78bfa",letterSpacing:"0.1em",textTransform:"uppercase",display:"block",marginBottom:4}}>Your name</label>
+            <input style={inp} name="name" required value={fields.name} onChange={e=>set("name",e.target.value)} placeholder="What shall Stephen call you?"/>
+          </div>
+          <div>
+            <label style={{fontSize:11,color:"#a78bfa",letterSpacing:"0.1em",textTransform:"uppercase",display:"block",marginBottom:4}}>Email address</label>
+            <input style={inp} type="email" name="email" required value={fields.email} onChange={e=>set("email",e.target.value)} placeholder="So Stephen can get back to you"/>
+          </div>
+          <div>
+            <label style={{fontSize:11,color:"#a78bfa",letterSpacing:"0.1em",textTransform:"uppercase",display:"block",marginBottom:4}}>Preferred days / times</label>
+            <input style={inp} name="preferredTime" value={fields.preferredTime} onChange={e=>set("preferredTime",e.target.value)} placeholder="e.g. Weekday evenings, Saturday mornings"/>
+          </div>
+          <div>
+            <label style={{fontSize:11,color:"#a78bfa",letterSpacing:"0.1em",textTransform:"uppercase",display:"block",marginBottom:4}}>Anything you'd like to share</label>
+            <textarea style={{...inp,minHeight:80,resize:"vertical"}} name="message" value={fields.message} onChange={e=>set("message",e.target.value)} placeholder="Optional — what you're working through, any questions"/>
+          </div>
+          <div style={{display:"flex",gap:8,justifyContent:"center",marginTop:4}}>
+            <button type="submit" disabled={submitting} style={{padding:"11px 26px",borderRadius:999,background:"linear-gradient(135deg,#7c3aed,#4f46e5)",color:"#fff",fontWeight:700,fontSize:14,border:"none",cursor:submitting?"not-allowed":"pointer",opacity:submitting?0.7:1}}>
+              {submitting?"Sending…":"Send Request ✦"}
+            </button>
+            <button type="button" onClick={()=>setShowForm(false)} style={{padding:"11px 18px",borderRadius:999,background:"rgba(255,255,255,0.05)",border:"1px solid rgba(167,139,250,0.2)",color:"#64748b",fontSize:14,cursor:"pointer"}}>Cancel</button>
+          </div>
+        </form>
+      )}
+      {sent&&(
+        <div className="rr-fi" style={{padding:"16px 0",color:"#a78bfa"}}>
+          <p style={{fontSize:22,marginBottom:8}}>✦</p>
+          <p style={{fontSize:16,fontWeight:600,color:"#f1f5f9",marginBottom:6}}>Your message is on its way.</p>
+          <p style={{fontSize:13,color:"#64748b",maxWidth:360,margin:"0 auto"}}>Stephen will be in touch soon. In the meantime, you are always held.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PrivacyModal({onClose}){
+  const overlay={position:"fixed",inset:0,zIndex:300,background:"rgba(5,8,16,0.94)",display:"flex",alignItems:"flex-start",justifyContent:"center",padding:"32px 20px",overflowY:"auto"};
+  const box={maxWidth:600,width:"100%",background:"linear-gradient(135deg,rgba(124,58,237,0.12),rgba(240,192,64,0.03))",border:"1px solid rgba(167,139,250,0.2)",borderRadius:22,padding:"32px 28px",color:"#e0e7ff"};
+  const h={color:"#f1f5f9",fontSize:16,marginBottom:6};
+  const p={fontSize:14,lineHeight:1.85,color:"#94a3b8"};
+  return(
+    <div style={overlay} onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
+      <div style={box}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:24}}>
+          <h2 style={{fontSize:20,fontWeight:700,color:"#f0c040"}}>Privacy Policy</h2>
+          <button onClick={onClose} style={{background:"none",border:"none",color:"#64748b",fontSize:26,cursor:"pointer",lineHeight:1,padding:"0 4px"}}>×</button>
+        </div>
+        <div style={{display:"flex",flexDirection:"column",gap:18}}>
+          <p style={{fontSize:12,color:"#475569"}}>Last updated: May 2025</p>
+          <div><h3 style={h}>Your privacy matters</h3><p style={p}>ReikiRise is a personal wellness portal. This policy explains what information is used when you visit this site.</p></div>
+          <div><h3 style={h}>What is stored on your device</h3><p style={p}>Your energy card visits, journal entries, and last-visited card are saved in your browser's local storage. This data never leaves your device and is not accessible to anyone else. It can be cleared at any time by clearing your browser data.</p></div>
+          <div><h3 style={h}>AI-powered features</h3><p style={p}>Oracle readings and daily reflections are generated using Claude AI (Anthropic). These requests do not include any personal information — only your selected energy or mood is sent to generate a response. No conversation data is retained by this site.</p></div>
+          <div><h3 style={h}>Booking enquiries</h3><p style={p}>If you submit a session enquiry via the booking form, your name, email address, and message are stored by Netlify (the hosting provider) and forwarded to Stephen. This information is used solely to respond to your enquiry and is not shared with third parties.</p></div>
+          <div><h3 style={h}>Cookies and tracking</h3><p style={p}>ReikiRise does not use cookies, advertising trackers, or analytics services. Your visit is entirely private.</p></div>
+          <div><h3 style={h}>Contact</h3><p style={p}>For any privacy-related questions, email <span style={{color:"#a78bfa"}}>reikirise@yahoo.com</span>.</p></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TermsModal({onClose}){
+  const overlay={position:"fixed",inset:0,zIndex:300,background:"rgba(5,8,16,0.94)",display:"flex",alignItems:"flex-start",justifyContent:"center",padding:"32px 20px",overflowY:"auto"};
+  const box={maxWidth:600,width:"100%",background:"linear-gradient(135deg,rgba(124,58,237,0.12),rgba(240,192,64,0.03))",border:"1px solid rgba(167,139,250,0.2)",borderRadius:22,padding:"32px 28px",color:"#e0e7ff"};
+  const h={color:"#f1f5f9",fontSize:16,marginBottom:6};
+  const p={fontSize:14,lineHeight:1.85,color:"#94a3b8"};
+  return(
+    <div style={overlay} onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
+      <div style={box}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:24}}>
+          <h2 style={{fontSize:20,fontWeight:700,color:"#f0c040"}}>Terms &amp; Conditions</h2>
+          <button onClick={onClose} style={{background:"none",border:"none",color:"#64748b",fontSize:26,cursor:"pointer",lineHeight:1,padding:"0 4px"}}>×</button>
+        </div>
+        <div style={{display:"flex",flexDirection:"column",gap:18}}>
+          <p style={{fontSize:12,color:"#475569"}}>Last updated: May 2025</p>
+          <div><h3 style={h}>About ReikiRise</h3><p style={p}>ReikiRise is a personal wellness portal and practice run by Stephen. This site and its in-person sessions are offered in the spirit of complementary wellbeing support.</p></div>
+          <div><h3 style={h}>Not medical advice</h3><p style={p}>ReikiRise does not provide medical advice, diagnosis, or treatment. Everything offered — including guided practices, oracle readings, and in-person reiki sessions — is complementary wellness support and does not replace professional medical, psychological, or therapeutic care.</p><p style={{...p,marginTop:8}}>If you are experiencing a mental health crisis or medical emergency, please contact your doctor or local emergency services.</p></div>
+          <div><h3 style={h}>In-person sessions</h3><p style={p}>Session availability depends on Stephen's personal schedule. Enquiries are responded to by email. There is no obligation to book until both parties have confirmed an arrangement. Stephen reserves the right to decline or reschedule sessions at his discretion.</p></div>
+          <div><h3 style={h}>This portal</h3><p style={p}>The guided practices, affirmations, and oracle content on this site are provided as personal support tools. While crafted with care, individual experiences will vary. Use your own judgement and take only what feels right for you.</p></div>
+          <div><h3 style={h}>Contact</h3><p style={p}>For any questions, email <span style={{color:"#a78bfa"}}>reikirise@yahoo.com</span>.</p></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Onboarding({onComplete,isReturning,lastCard}){
+  const [sel,setSel]=useState(null);const play=useBowl();
+  const choose=(m)=>{setSel(m.id);play(396,0.06,3);setTimeout(()=>onComplete(m),550);};
+  return(
+    <div style={{minHeight:"100vh",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"32px 20px",position:"relative",zIndex:1}}>
+      <div className="rr-fi" style={{maxWidth:440,width:"100%",textAlign:"center"}}>
+        <Logo size={88}/>
+        <h1 style={{fontSize:"clamp(28px,5vw,42px)",fontWeight:700,color:"#f0c040",lineHeight:1.1,marginTop:16,marginBottom:4}}>ReikiRise</h1>
+        <p style={{fontSize:13,letterSpacing:"0.3em",color:"#a78bfa",textTransform:"uppercase",marginTop:4,marginBottom:4}}>By Stephen</p>
+        <p style={{fontSize:13,color:"#475569",fontStyle:"italic",marginBottom:16}}>"You are held. You are seen."</p>
+        {isReturning
+          ?<p style={{fontSize:14,color:"#64748b",margin:"0 0 28px",lineHeight:1.8}}>Welcome back ✦ Last time you worked with <span style={{color:"#a78bfa"}}>{lastCard?.title}</span>.<br/>What are you carrying today?</p>
+          :<p style={{fontSize:15,color:"#64748b",margin:"0 0 28px",lineHeight:1.8}}>What are you carrying today?</p>
+        }
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+          {MOODS.map(m=>(
+            <button key={m.id} onClick={()=>choose(m)} style={{padding:"14px 12px",borderRadius:16,background:sel===m.id?"rgba(124,58,237,.35)":"rgba(255,255,255,0.05)",border:`1px solid ${sel===m.id?"rgba(167,139,250,.6)":"rgba(255,255,255,0.09)"}`,color:sel===m.id?"#e0d7ff":"#94a3b8",display:"flex",alignItems:"center",gap:10,fontSize:14,fontWeight:500,cursor:"pointer",transition:"all .2s",textAlign:"left"}}>
+              <span style={{fontSize:20}}>{m.emoji}</span><span>{m.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function App(){
+  const [mood,setMood]=useState(null),[activeCard,setActiveCard]=useState(null),[showBeacon,setShowBeacon]=useState(false),[filter,setFilter]=useState("All"),[ready,setReady]=useState(false);
+  const [visits,setVisits]=useState({}),[lastCard,setLastCard]=useState(null);
+  const [showPrivacy,setShowPrivacy]=useState(false),[showTerms,setShowTerms]=useState(false);
+
+  useEffect(()=>{
+    setTimeout(()=>setReady(true),400);
+    try{const v=localStorage.getItem("rr_visits");if(v)setVisits(JSON.parse(v));}catch(e){}
+    try{const l=localStorage.getItem("rr_last");if(l)setLastCard(JSON.parse(l));}catch(e){}
+  },[]);
+
+  const openCard=(card)=>{
+    setActiveCard(card);
+    const upd={...visits,[card.title]:(visits[card.title]||0)+1};
+    setVisits(upd);try{localStorage.setItem("rr_visits",JSON.stringify(upd));}catch(e){}
+    const lc={title:card.title,date:SHORT_DATE};
+    setLastCard(lc);try{localStorage.setItem("rr_last",JSON.stringify(lc));}catch(e){}
+  };
+
+  const isReturning=!!(lastCard&&Object.keys(visits).length>0);
+  const suggested=mood?.cards?.length>0?CARDS.filter(c=>mood.cards.includes(c.title)):[];
+  const visibleCards=CARDS.filter(c=>filter==="All"||c.tag===filter);
+
+  return(
+    <div style={{minHeight:"100vh",background:"linear-gradient(160deg,#0d0820 0%,#0a0f2e 40%,#050810 100%)",position:"relative",overflow:"hidden"}}>
+      <div style={{position:"fixed",inset:0,background:"#000",zIndex:100,pointerEvents:"none",opacity:ready?0:1,transition:"opacity 1s ease"}}/>
+      <Fireflies/>
+      {showPrivacy&&<PrivacyModal onClose={()=>setShowPrivacy(false)}/>}
+      {showTerms&&<TermsModal onClose={()=>setShowTerms(false)}/>}
+      {!mood?(
+        <Onboarding onComplete={m=>setMood(m)} isReturning={isReturning} lastCard={lastCard}/>
+      ):(
+        <>
+          {activeCard&&<CardModal card={activeCard} onClose={()=>setActiveCard(null)}/>}
+          {showBeacon&&<BeaconHub onClose={()=>setShowBeacon(false)}/>}
+          <div style={{position:"relative",zIndex:1,color:"#e0e7ff",padding:"20px 20px 52px",display:"flex",flexDirection:"column",alignItems:"center"}}>
+            <div style={{maxWidth:1000,width:"100%"}}>
+              <div className="rr-fi" style={{textAlign:"center",padding:"28px 0 16px"}}>
+                <Logo size={64}/>
+                <h1 style={{fontSize:"clamp(22px,4vw,38px)",fontWeight:700,color:"#f0c040",marginTop:12,marginBottom:4}}>ReikiRise</h1>
+                <p style={{fontSize:12,letterSpacing:"0.3em",color:"#a78bfa",textTransform:"uppercase",marginBottom:8}}>By Stephen</p>
+                <p style={{fontSize:13,color:"#475569",fontStyle:"italic",marginBottom:14}}>"You are held. You are seen."</p>
+                <p style={{fontSize:14,color:"#64748b",maxWidth:380,margin:"0 auto 18px",lineHeight:1.8}}>{mood.id==="open"?"The portal is open. Choose your energy.":`You arrived carrying ${mood.label.toLowerCase()}. You are in the right place.`}</p>
+                <button onClick={()=>setShowBeacon(true)} style={{display:"inline-flex",alignItems:"center",gap:8,padding:"11px 20px",borderRadius:999,background:"linear-gradient(135deg,rgba(124,58,237,.28),rgba(79,70,229,.28))",border:"1px solid rgba(167,139,250,.38)",color:"#c4b5fd",fontWeight:700,fontSize:13,cursor:"pointer"}}>
+                  ⚡ Beacon Hub — Light Bearer Beam
+                  <span style={{fontSize:10,padding:"2px 7px",borderRadius:999,background:"rgba(167,139,250,.16)",border:"1px solid rgba(167,139,250,.26)",color:"#a78bfa"}}>Emergency</span>
+                </button>
+              </div>
+              {suggested.length>0&&(
+                <div style={{marginBottom:22}}>
+                  <p style={{fontSize:10,letterSpacing:"0.25em",color:"#a78bfa",textTransform:"uppercase",marginBottom:10,textAlign:"center"}}>Suggested for you</p>
+                  <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(240px,1fr))",gap:10}}>
+                    {suggested.map(card=>(
+                      <div key={card.title} onClick={()=>openCard(card)} style={{background:`linear-gradient(135deg,${card.accent}0c,rgba(255,255,255,0.03))`,border:`1px solid ${card.accent}36`,borderRadius:18,padding:"15px 16px",cursor:"pointer",display:"flex",alignItems:"center",gap:12,transition:"all .3s"}}>
+                        <span style={{fontSize:24}}>{card.emoji}</span>
+                        <div><p style={{fontWeight:600,fontSize:15,color:"#f1f5f9"}}>{card.title}</p><p style={{fontSize:12,color:card.accent,marginTop:2}}>{card.crystal}</p></div>
+                        <span style={{marginLeft:"auto",color:card.accent,fontSize:16}}>→</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div style={{display:"flex",flexWrap:"wrap",gap:6,justifyContent:"center",marginBottom:18}}>
+                {TAGS.map(tag=><button key={tag} onClick={()=>setFilter(tag)} style={{padding:"6px 14px",borderRadius:999,fontSize:12,cursor:"pointer",fontWeight:filter===tag?700:400,background:filter===tag?"#4f46e5":"rgba(255,255,255,.04)",border:`1px solid ${filter===tag?"#6366f1":"rgba(255,255,255,.09)"}`,color:filter===tag?"#fff":"#64748b"}}>{tag}</button>)}
+              </div>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(250px,1fr))",gap:13}}>
+                {visibleCards.map(card=>{
+                  const vc=visits[card.title]||0;
+                  return(
+                    <div key={card.title} style={{background:"rgba(255,255,255,0.04)",border:`1px solid ${card.accent}1a`,borderRadius:20,padding:"18px 17px",transition:"transform .3s,box-shadow .3s",cursor:"pointer"}}
+                      onMouseEnter={e=>{e.currentTarget.style.transform="scale(1.02)";e.currentTarget.style.boxShadow=`0 0 26px ${card.orb}`;}}
+                      onMouseLeave={e=>{e.currentTarget.style.transform="scale(1)";e.currentTarget.style.boxShadow="none";}}>
+                      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:11}}>
+                        <div style={{display:"flex",alignItems:"center",gap:8}}><span style={{fontSize:18}}>{card.emoji}</span><h2 style={{fontSize:16,fontWeight:600,color:"#f1f5f9"}}>{card.title}</h2></div>
+                        <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:3}}>
+                          <span style={{fontSize:10,padding:"2px 7px",borderRadius:999,background:`${card.tagC}18`,color:card.tagC,border:`1px solid ${card.tagC}2e`,textTransform:"uppercase"}}>{card.tag}</span>
+                          {vc>0&&<span style={{fontSize:10,color:"#334155"}}>{vc}× visited</span>}
+                        </div>
+                      </div>
+                      <p style={{fontSize:11,color:card.accent,textTransform:"uppercase",letterSpacing:"0.12em",marginBottom:5}}>{card.crystal}</p>
+                      <p style={{color:"#64748b",lineHeight:1.65,fontSize:13,marginBottom:13}}>{card.msg}</p>
+                      <button onClick={()=>openCard(card)} style={{width:"100%",padding:"8px 0",borderRadius:11,background:`${card.accent}18`,border:`1px solid ${card.accent}38`,color:card.accent,fontWeight:600,cursor:"pointer",fontSize:13,transition:"all .22s"}}
+                        onMouseEnter={e=>{e.target.style.background=card.accent;e.target.style.color="#0f172a";}}
+                        onMouseLeave={e=>{e.target.style.background=`${card.accent}18`;e.target.style.color=card.accent;}}>
+                        Enter This Energy →
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+              <OracleSection mood={mood}/>
+              <DailyPanel/>
+              <BookBanner/>
+              <div style={{textAlign:"center",marginTop:32,paddingTop:18,borderTop:"1px solid rgba(167,139,250,0.1)"}}>
+                <p style={{fontSize:12,color:"#2d3748",marginBottom:8,fontStyle:"italic"}}>"You are held. You are seen. You always were."</p>
+                <button onClick={()=>setMood(null)} style={{background:"none",border:"none",color:"#334155",fontSize:12,cursor:"pointer",textDecoration:"underline"}}>← Change my intention</button>
+                <div style={{marginTop:14,display:"flex",justifyContent:"center",alignItems:"center",gap:14}}>
+                  <button onClick={()=>setShowPrivacy(true)} style={{background:"none",border:"none",color:"#334155",fontSize:11,cursor:"pointer",textDecoration:"underline"}}>Privacy Policy</button>
+                  <span style={{color:"#1e293b",fontSize:11}}>·</span>
+                  <button onClick={()=>setShowTerms(true)} style={{background:"none",border:"none",color:"#334155",fontSize:11,cursor:"pointer",textDecoration:"underline"}}>Terms &amp; Conditions</button>
+                </div>
+                <p style={{fontSize:11,color:"#1e293b",marginTop:10}}>&copy; {new Date().getFullYear()} ReikiRise by Stephen</p>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
